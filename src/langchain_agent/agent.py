@@ -15,7 +15,10 @@ def build_agent(model: Any | None = None, checkpointer: Any | None = None) -> An
 
     settings = load_settings()
     llm = model or ChatOllama(
-        model=settings.ollama_model, base_url=settings.ollama_base_url, temperature=0
+        model=settings.ollama_model,
+        base_url=settings.ollama_base_url,
+        temperature=0,
+        num_ctx=settings.ollama_num_ctx,
     )
     return create_agent(
         model=llm,
