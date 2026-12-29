@@ -1,5 +1,4 @@
-"""Agent construction (Phases 4-5). UNTESTED against a live model: verify argument names
-against the installed langchain version before relying on them."""
+"""Agent construction with create_agent and in-memory checkpoints."""
 
 from typing import Any
 

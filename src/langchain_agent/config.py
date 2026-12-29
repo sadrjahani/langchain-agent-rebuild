@@ -16,7 +16,7 @@ class Settings:
 def load_settings() -> Settings:
     load_dotenv()
     return Settings(
-        ollama_model=os.getenv("OLLAMA_MODEL", "phi4-mini"),
+        ollama_model=os.getenv("OLLAMA_MODEL", "qwen3:4b-instruct-2507-q4_K_M"),
         ollama_base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"),
         max_steps=int(os.getenv("MAX_STEPS", "8")),
     )

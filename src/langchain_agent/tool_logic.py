@@ -1,8 +1,6 @@
 """Framework-free tool logic.
 
-PLACEHOLDER: replace the bodies with the real logic from react-agent-from-scratch so both
-projects share equivalent behavior. Keeping this layer free of LangChain makes the
-comparison fair and the logic unit-testable.
+Mirrors the tool behavior of react-agent-from-scratch (see evals/baseline.md).
 """
 
 import ast
@@ -11,12 +9,13 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+MAX_FILE_CHARS = 2000
+
 _BIN: dict[type, Callable[[Any, Any], Any]] = {
     ast.Add: operator.add,
     ast.Sub: operator.sub,
     ast.Mult: operator.mul,
     ast.Div: operator.truediv,
-    ast.Mod: operator.mod,
     ast.Pow: operator.pow,
 }
 
@@ -40,32 +39,36 @@ def _eval(node: ast.AST) -> float:
     raise ValueError("unsupported expression")
 
 
-def calculate(expression: str) -> float:
+def calculate(expression: str) -> str:
     """Safe arithmetic: AST whitelist, no eval()."""
-    return _eval(ast.parse(expression, mode="eval"))
+    value = _eval(ast.parse(expression.strip(), mode="eval"))
+    return str(int(value)) if value.is_integer() else str(value)
 
 
-_DOCS = [
-    "LangChain is a framework for building LLM applications.",
-    "LangGraph provides stateful, graph-based agent runtimes.",
-    "Ollama runs open models locally.",
-]
+_FACTS = {
+    "capital of france": "Paris is the capital of France.",
+    "population of france": "France has a population of about 68 million people.",
+    "height of eiffel tower": "The Eiffel Tower is about 330 meters tall.",
+    "creator of python": "Python was created by Guido van Rossum.",
+}
 
 
-def search_docs(query: str, max_results: int = 3) -> list[str]:
-    """Search a tiny in-memory dataset (not live web search)."""
-    terms = query.lower().split()
-    hits = [d for d in _DOCS if any(t in d.lower() for t in terms)]
-    return hits[:max_results]
+def search_facts(query: str) -> str:
+    """Return the fact whose key appears in the query (not a live web search)."""
+    q = query.lower()
+    return next((fact for key, fact in _FACTS.items() if key in q), "No results found.")
 
 
-def lookup_file(filename: str, keyword: str, base_dir: Path) -> list[str]:
-    """Return lines containing keyword; access is confined to base_dir."""
+def read_file(filename: str, base_dir: Path) -> str:
+    """Read up to MAX_FILE_CHARS from a file confined to base_dir."""
     base = base_dir.resolve()
-    target = (base / filename).resolve()
+    target = (base / filename.strip()).resolve()
     if not target.is_relative_to(base):
-        raise PermissionError("path escapes the allowed directory")
+        return "Error: access outside the data folder is not allowed."
     if not target.is_file():
-        raise FileNotFoundError(filename)
-    kw = keyword.lower()
-    return [ln for ln in target.read_text(encoding="utf-8").splitlines() if kw in ln.lower()]
+        return f"Error: file '{filename}' not found in the data folder."
+    try:
+        with target.open(encoding="utf-8") as file:
+            return file.read(MAX_FILE_CHARS)
+    except UnicodeDecodeError:
+        return f"Error: file '{filename}' is not a UTF-8 text file."

@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from langchain_agent.schemas import CalculatorInput, SearchInput
+from langchain_agent.schemas import CalculatorInput, FileLookupInput
 
 
 def test_calculator_rejects_empty() -> None:
@@ -9,7 +9,6 @@ def test_calculator_rejects_empty() -> None:
         CalculatorInput(expression="")
 
 
-def test_search_bounds() -> None:
+def test_file_lookup_rejects_empty() -> None:
     with pytest.raises(ValidationError):
-        SearchInput(query="x", max_results=0)
-    assert SearchInput(query="x").max_results == 3
+        FileLookupInput(filename="")
