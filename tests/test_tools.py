@@ -30,3 +30,39 @@ def test_read_file_blocks_traversal(tmp_path: Path) -> None:
 
 def test_file_lookup_reads_file() -> None:
     assert "langchain-agent-rebuild" in file_lookup.invoke({"filename": "sample.txt"})
+
+
+def test_calculator_preserves_large_integer_precision() -> None:
+    assert tool_logic.calculate("9007199254740992+1") == "9007199254740993"
+
+
+@pytest.mark.parametrize(
+    ("expression", "expected"),
+    [
+        ("7/2", "3.5"),
+        ("-10+3", "-7"),
+        ("2**10", "1024"),
+        ("(2+3)*4", "20"),
+    ],
+)
+def test_calculator_valid_operations(
+    expression: str,
+    expected: str,
+) -> None:
+    assert tool_logic.calculate(expression) == expected
+
+
+@pytest.mark.parametrize(
+    "expression",
+    [
+        "(-1)**0.5",
+        "1e309",
+        "1e200**2",
+        "(10**100)**20",
+    ],
+)
+def test_calculator_handles_numeric_edge_cases(
+    expression: str,
+) -> None:
+    result = calculator.invoke({"expression": expression})
+    assert result.startswith("Error")

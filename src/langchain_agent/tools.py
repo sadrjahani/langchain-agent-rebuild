@@ -15,7 +15,7 @@ def calculator(expression: str) -> str:
     """Evaluate a math expression using + - * / ** and parentheses."""
     try:
         return tool_logic.calculate(expression)
-    except (ValueError, ZeroDivisionError, SyntaxError) as exc:
+    except (ValueError, ZeroDivisionError, SyntaxError, OverflowError) as exc:
         return f"Error: tool failed: {exc}"
 
 

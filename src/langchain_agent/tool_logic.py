@@ -4,12 +4,16 @@ Mirrors the tool behavior of react-agent-from-scratch (see evals/baseline.md).
 """
 
 import ast
+import math
 import operator
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 MAX_FILE_CHARS = 2000
+
+Number = int | float
+MAX_INTEGER_BITS = 4096
 
 _BIN: dict[type, Callable[[Any, Any], Any]] = {
     ast.Add: operator.add,
@@ -20,29 +24,56 @@ _BIN: dict[type, Callable[[Any, Any], Any]] = {
 }
 
 
-def _eval(node: ast.AST) -> float:
+def _eval(node: ast.AST) -> Number:
     if isinstance(node, ast.Expression):
         return _eval(node.body)
+
     if isinstance(node, ast.Constant):
         v = node.value
+
         if isinstance(v, bool) or not isinstance(v, int | float):
             raise ValueError("only numbers are allowed")
-        return float(v)
+
+        if isinstance(v, float) and not math.isfinite(v):
+            raise ValueError("non-finite numbers are not allowed")
+
+        return v
+
     if isinstance(node, ast.BinOp) and type(node.op) in _BIN:
-        left, right = _eval(node.left), _eval(node.right)
+        left = _eval(node.left)
+        right = _eval(node.right)
+
         if isinstance(node.op, ast.Pow) and abs(right) > 100:
             raise ValueError("exponent too large")
-        return float(_BIN[type(node.op)](left, right))
+
+        result = _BIN[type(node.op)](left, right)
+
+        if not isinstance(result, int | float):
+            raise ValueError("only real numbers are supported")
+
+        if isinstance(result, int) and result.bit_length() > MAX_INTEGER_BITS:
+            raise ValueError("integer result too large")
+
+        if isinstance(result, float) and not math.isfinite(result):
+            raise ValueError("non-finite result")
+
+        return result
+
     if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub | ast.UAdd):
         val = _eval(node.operand)
         return -val if isinstance(node.op, ast.USub) else val
+
     raise ValueError("unsupported expression")
 
 
 def calculate(expression: str) -> str:
-    """Safe arithmetic: AST whitelist, no eval()."""
+    """Evaluate arithmetic while preserving integer precision."""
     value = _eval(ast.parse(expression.strip(), mode="eval"))
-    return str(int(value)) if value.is_integer() else str(value)
+
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+
+    return str(value)
 
 
 _FACTS = {
