@@ -1,5 +1,12 @@
 # LangChain Agent Rebuild
 
+[![CI status](https://github.com/sadrjahani/langchain-agent-rebuild/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sadrjahani/langchain-agent-rebuild/actions/workflows/ci.yml)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB)](pyproject.toml)
+[![Ruff](https://img.shields.io/badge/Lint-Ruff-6145D4)](#development-checks)
+[![Mypy](https://img.shields.io/badge/Types-Mypy-25689D)](#development-checks)
+[![LangChain](https://img.shields.io/badge/Agent-LangChain-17645B)](#architecture)
+[![Ollama](https://img.shields.io/badge/Local%20LLM-Ollama-343B46)](#configuration)
+
 A local Python agent that searches a small fact table, evaluates arithmetic and reads project files. The CLI shows which tools the model requested, what each tool returned and how the agent used those results across turns.
 
 This project rebuilds [ReAct Agent From Scratch](https://github.com/sadrjahani/react-agent-from-scratch) to compare a hand-written execution loop with LangChain's `create_agent` and LangGraph checkpoints.
@@ -7,6 +14,16 @@ This project rebuilds [ReAct Agent From Scratch](https://github.com/sadrjahani/r
 **One question, two execution paths.** When asked to double the Eiffel Tower’s height, the model looked up 330 meters and answered 660 directly. When explicitly asked to use both tools, it also called the calculator. The final number was the same. The trace made the difference visible.
 
 [Quick start](#quick-start) · [Example session](#example-session) · [Architecture](#architecture) · [Evaluation](#evaluation) · [Limitations](#limitations)
+
+## Engineering Highlights
+
+- **29 automated tests** passed on the [benchmarked revision](#development-checks).
+- A scripted fake LLM makes tool sequences and step limits deterministic in tests.
+- Every [tool request and response](#example-session) shares a call ID, so you can follow a multi-tool run.
+- Conversation history stays separate for each thread ID.
+- Pydantic validates tool inputs. The calculator handles invalid expressions and preserves integer precision.
+- A [reproducible comparison](docs/comparison.md) runs the same two-tool task against a from-scratch ReAct agent.
+- Ollama runs the model locally without an external LLM API key.
 
 ## Quick start
 
